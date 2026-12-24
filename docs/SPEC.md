@@ -18,12 +18,13 @@ An interactive web app that teaches data structures and algorithms by animating 
 ## 3. Target Learner
 Beginner to intermediate programmers learning DS&A, comfortable with one general-purpose language.
 
-## 4. Tech Stack (suggested)
-- **Language:** TypeScript
-- **Build:** Vite
-- **UI:** Vanilla TS or React (either is fine; keep rendering separate from logic)
-- **Rendering:** SVG for trees/graphs, HTML/CSS for arrays and bars
-- **Testing:** Vitest for algorithm logic; Playwright for a few end-to-end smoke tests
+## 4. Tech Stack
+- **Language:** TypeScript for the app. Python implementations live alongside the JavaScript ones.
+- **Build:** Vite, producing a static `dist/` folder.
+- **Hosting:** Fully static, deployable to GitHub Pages, etc. No backend, no server-side runtime.
+- **UI:** Vanilla TS or React. Keep rendering separate from logic.
+- **Rendering:** SVG for trees and graphs, HTML/CSS for arrays and bars.
+- **Testing:** Vitest for TS logic, pytest for Python implementations, Playwright for E2E smoke tests
 
 ## 5. Architecture
 Keep three layers separate:
@@ -31,6 +32,8 @@ Keep three layers separate:
 1. **Algorithm layer (pure functions).** Each algorithm runs on plain data and emits a **trace**: an ordered array of step objects. It never touches the DOM.
 2. **Playback engine.** Holds the trace and a cursor. Supports `play`, `pause`, `next`, `prev`, `seek(i)`, and `setSpeed`.
 3. **View layer.** Reads the current step and renders it. Stateless per frame.
+
+The playback engine and view layer are language-agnostic. Each algorithm has one canonical TS implementation that emits the trace. The Python version is a separate implementation of the same algorithm, used for display and for parity testing. It is not executed in the browser in v1.
 
 ### Step object shape
 ```ts
@@ -73,6 +76,7 @@ Storing a full `state` snapshot per step makes backward stepping trivial and avo
 - **Complexity panel** showing best, average, and worst-case Big-O, plus a count of comparisons and swaps so far.
 - **Predict mode:** pause before a chosen step type and ask "what happens next?" Show the answer after the learner picks.
 - **Custom input:** edit the array or graph by typing values; invalid input shows an inline error.
+- **Code panel with language toggle (JS / Python):** Shows the code for the current algorithm. The active line is linked to pseudocode and highlighted in both languages.
 
 ## 7. UI Layout
 ```
@@ -92,8 +96,10 @@ Storing a full `state` snapshot per step makes backward stepping trivial and avo
 ## 8. Content Format
 Each algorithm or structure is a self-contained module:
 ```
-src/algorithms/sorting/quickSort.ts     // emits trace
-src/algorithms/sorting/quickSort.meta.ts // name, pseudocode[], complexity, intro text
+src/algorithms/sorting/quickSort.ts        // emits trace (canonical)
+src/algorithms/sorting/quickSort.meta.ts   // name, pseudocode[], complexity, intro text
+src/algorithms/sorting/quickSort.js.txt    // JS code snippet shown in the code panel
+src/algorithms/sorting/quickSort.py        // Python implementation (display + parity tests)
 ```
 Adding a new algorithm should require only these files plus a registry entry.
 
@@ -114,13 +120,19 @@ Adding a new algorithm should require only these files plus a registry entry.
 - **Property tests:** Random inputs for sorts, heap order, and BST invariants.
 - **Component tests:** Playback controls change the cursor as expected.
 - **E2E (Playwright):** Load the app, pick bubble sort, step through, and confirm the pseudocode line changes.
+- **Parity tests:** Shared JSON fixtures of inputs and expected outputs. Both the TS and Python implementations must produce the same final result on every fixture. Python tests run via pytest.
+- **Snippet check:** Python snippets must pass pytest, so the code shown to learners is known to run.
 
-## 11. Accessibility
+## 11. Static Constraints
+- **No server calls at runtime:** All data, including fixtures and content, is bundled.
+- **Persistence:** If any, uses localStorage only.
+
+## 12. Accessibility
 - All controls keyboard-reachable with visible focus.
 - Color is never the only signal; use shape or text labels for highlighted elements.
 - Explanation text is announced via an `aria-live` region.
 
-## 12. Learning Path (suggested order for the learner)
+## 13. Learning Path (suggested order for the learner)
 1. Arrays → bubble sort → insertion sort
 2. Stack → queue → linked list
 3. Binary search → BST
